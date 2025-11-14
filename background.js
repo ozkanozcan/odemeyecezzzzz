@@ -1,5 +1,8 @@
 // Background Service Worker
 
+// Debug mode - false for production
+const DEBUG_MODE = false;
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'getCookies') {
     // Getir.com'dan cookie'leri al
@@ -19,6 +22,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // Eklenti yüklendiğinde
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('Getir Çarşı Fiyat Karşılaştırıcı kuruldu!');
+  if (DEBUG_MODE) {
+    console.log('Getir Çarşı Fiyat Karşılaştırıcı kuruldu!');
+  }
 });
 

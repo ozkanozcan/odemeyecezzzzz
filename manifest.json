@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Getir Çarşı Fiyat Karşılaştırıcı",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Sepetinizdeki ürünleri tüm marketlerde karşılaştırıp en ucuzunu bulur",
   "permissions": [
     "activeTab",

@@ -2,6 +2,23 @@
 
 Bu dosya projedeki tüm önemli değişiklikleri takip eder.
 
+## [1.5.2] - 2025-11-14
+
+### 🧹 Kod Temizliği & Optimizasyon
+- **Debug Mode Sistemi Eklendi:**
+  - ✅ DEBUG_MODE flag'i ile tüm console.log'lar kontrol altına alındı
+  - ✅ logger helper fonksiyonu eklendi (log, error, warn, info)
+  - ✅ Production'da console çıktıları kapalı (DEBUG_MODE = false)
+  - ✅ Geliştirme için DEBUG_MODE = true yapılabilir
+- **Alert() Kaldırıldı:**
+  - ❌ alert() çağrısı kaldırıldı (kötü UX)
+  - ✅ Hata mesajları updateStatus() ile gösteriliyor
+  - Daha temiz ve modern kullanıcı deneyimi
+- **Kod Kalitesi:**
+  - 50+ console statement DEBUG_MODE kontrolü altına alındı
+  - Production-ready kod yapısı
+  - Performans optimizasyonu
+
 ## [1.4.4] - 2025-11-12
 
 ### 🐛 UI Düzeltmeleri

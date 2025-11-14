@@ -1,5 +1,16 @@
 // Getir Çarşı Fiyat Karşılaştırıcı - Content Script
 
+// Debug mode - false for production
+const DEBUG_MODE = false;
+
+// Debug logger helper
+const logger = {
+  log: (...args) => DEBUG_MODE && logger.log(...args),
+  error: (...args) => DEBUG_MODE && logger.error(...args),
+  warn: (...args) => DEBUG_MODE && logger.warn(...args),
+  info: (...args) => DEBUG_MODE && console.info(...args)
+};
+
 let accessToken = null;
 let refreshToken = null;
 let addressId = null;
@@ -100,7 +111,7 @@ async function getCurrentBasket() {
       throw new Error('Sepetinizde ürün bulunmuyor!');
     }
     
-    console.log('🛒 Sepet verileri:', {
+    logger.log('🛒 Sepet verileri:', {
       totalPrice: basketData.totalPrice,
       totalPriceText: basketData.totalPriceText,
       shopId: basketData.shop?.id,
@@ -120,7 +131,7 @@ async function getCurrentBasket() {
     
     currentShopId = basketData.shop?.id;
     
-    console.log('📦 currentShopId set to:', currentShopId);
+    logger.log('📦 currentShopId set to:', currentShopId);
     
     // Location bilgisini al
     const location = data.pageProps?.initialState?.account?.siteConfig?.location;
@@ -134,7 +145,7 @@ async function getCurrentBasket() {
     };
     
   } catch (error) {
-    console.error('Sepet bilgisi alınamadı:', error);
+    logger.error('Sepet bilgisi alınamadı:', error);
     throw error;
   }
 }
@@ -380,7 +391,7 @@ async function searchInAllMarkets(products, location) {
       await new Promise(resolve => setTimeout(resolve, 300));
       
     } catch (error) {
-      console.error(`"${product.name}" araması başarısız:`, error);
+      logger.error(`"${product.name}" araması başarısız:`, error);
       // Hata durumunda da kartı göster
       displayProductComparison(product, []);
     }
@@ -455,15 +466,15 @@ function findBestMarket(searchResults, originalProducts) {
   const allMarketBasketsArray = Object.values(marketBaskets);
   
   // Debug: Hangi marketler kaç ürün buldu?
-  console.log('=== MARKET SEPET DETAYLARI ===');
+  logger.log('=== MARKET SEPET DETAYLARI ===');
   allMarketBasketsArray.forEach(market => {
-    console.log(`${market.shopName}: ${market.foundProductCount}/${originalProducts.length} ürün bulundu`);
-    console.log(`  Toplam: ${formatPrice(market.totalPrice)}`);
+    logger.log(`${market.shopName}: ${market.foundProductCount}/${originalProducts.length} ürün bulundu`);
+    logger.log(`  Toplam: ${formatPrice(market.totalPrice)}`);
     if (market.foundProductCount < originalProducts.length) {
-      console.log(`  ❌ Eksik ürün sayısı: ${originalProducts.length - market.foundProductCount}`);
+      logger.log(`  ❌ Eksik ürün sayısı: ${originalProducts.length - market.foundProductCount}`);
     }
   });
-  console.log('=============================');
+  logger.log('=============================');
   
   // Tüm ürünleri bulan marketleri filtrele
   const completeMarkets = allMarketBasketsArray.filter(
@@ -471,13 +482,13 @@ function findBestMarket(searchResults, originalProducts) {
   );
   
   if (completeMarkets.length === 0) {
-    console.warn('⚠️ Hiçbir market tüm ürünleri bulamadı!');
-    console.log('En fazla ürün bulan marketler:');
+    logger.warn('⚠️ Hiçbir market tüm ürünleri bulamadı!');
+    logger.log('En fazla ürün bulan marketler:');
     
     // En fazla ürün bulanları göster
     const sortedByCount = allMarketBasketsArray.sort((a, b) => b.foundProductCount - a.foundProductCount);
     sortedByCount.slice(0, 3).forEach(market => {
-      console.log(`  ${market.shopName}: ${market.foundProductCount}/${originalProducts.length} ürün`);
+      logger.log(`  ${market.shopName}: ${market.foundProductCount}/${originalProducts.length} ürün`);
     });
     
     return { completeMarkets: null, allMarkets: allMarketBasketsArray };
@@ -486,7 +497,7 @@ function findBestMarket(searchResults, originalProducts) {
   // En ucuz marketi bul
   completeMarkets.sort((a, b) => a.totalPrice - b.totalPrice);
   
-  console.log(`✅ ${completeMarkets.length} market tüm ürünleri buldu!`);
+  logger.log(`✅ ${completeMarkets.length} market tüm ürünleri buldu!`);
   
   return { completeMarkets, allMarkets: allMarketBasketsArray };
 }
@@ -495,11 +506,11 @@ function findBestMarket(searchResults, originalProducts) {
 async function clearBasket() {
   updateStatus('Sepet boşaltılıyor...');
   
-  console.log('🗑️ Sepet temizleniyor... Mevcut ürünler:', currentBasket.length);
+  logger.log('🗑️ Sepet temizleniyor... Mevcut ürünler:', currentBasket.length);
   
   for (const product of currentBasket) {
     try {
-      console.log(`➖ Siliniyor: ${product.name} (ID: ${product.productId})`);
+      logger.log(`➖ Siliniyor: ${product.name} (ID: ${product.productId})`);
       
       const response = await fetch('https://locals-web-api-gateway.artisan.getirapi.com/current-artisan-order/change/product', {
         method: 'POST',
@@ -521,35 +532,35 @@ async function clearBasket() {
       const data = await response.json();
       
       if (response.ok) {
-        console.log(`✅ Silindi: ${product.name}`);
+        logger.log(`✅ Silindi: ${product.name}`);
       } else {
-        console.error(`❌ Silinemedi: ${product.name}`, data);
+        logger.error(`❌ Silinemedi: ${product.name}`, data);
       }
       
       await new Promise(resolve => setTimeout(resolve, 300)); // API rate limit için bekleme
       
     } catch (error) {
-      console.error(`❌ Hata: ${product.name}`, error);
+      logger.error(`❌ Hata: ${product.name}`, error);
     }
   }
   
-  console.log('✅ Sepet temizlendi');
+  logger.log('✅ Sepet temizlendi');
 }
 
 // Yeni ürünleri sepete ekle
 async function addProductsToBasket(market) {
   updateStatus(`${market.shopName} marketinden ürünler ekleniyor...`);
   
-  console.log('🛒 Sepete eklenecek ürünler:', market.products);
-  console.log('🏪 Market ID:', market.shopId);
-  console.log('📍 Adres ID:', addressId);
+  logger.log('🛒 Sepete eklenecek ürünler:', market.products);
+  logger.log('🏪 Market ID:', market.shopId);
+  logger.log('📍 Adres ID:', addressId);
   
   let successCount = 0;
   let failCount = 0;
   
   for (const product of market.products) {
     try {
-      console.log(`➕ Ekleniyor: ${product.name} (ID: ${product.id}), Adet: ${product.requestedCount}`);
+      logger.log(`➕ Ekleniyor: ${product.name} (ID: ${product.id}), Adet: ${product.requestedCount}`);
       
       const response = await fetch('https://locals-web-api-gateway.artisan.getirapi.com/current-artisan-order/change/product', {
         method: 'POST',
@@ -572,22 +583,22 @@ async function addProductsToBasket(market) {
       const data = await response.json();
       
       if (response.ok) {
-        console.log(`✅ Başarılı: ${product.name}`);
+        logger.log(`✅ Başarılı: ${product.name}`);
         successCount++;
       } else {
-        console.error(`❌ Başarısız: ${product.name}`, data);
+        logger.error(`❌ Başarısız: ${product.name}`, data);
         failCount++;
       }
       
       await new Promise(resolve => setTimeout(resolve, 500)); // API rate limit için bekleme
       
     } catch (error) {
-      console.error(`❌ Hata: ${product.name}`, error);
+      logger.error(`❌ Hata: ${product.name}`, error);
       failCount++;
     }
   }
   
-  console.log(`📊 Sonuç: ${successCount} başarılı, ${failCount} başarısız`);
+  logger.log(`📊 Sonuç: ${successCount} başarılı, ${failCount} başarısız`);
   
   if (failCount > 0) {
     throw new Error(`${failCount} ürün eklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.`);
@@ -672,10 +683,10 @@ function displayMarkets(markets, allMarketBaskets, currentPrice) {
   const marketsList = document.querySelector('#getir-compare-overlay .markets-list');
   marketsList.innerHTML = '';
   
-  console.log('📋 displayMarkets çağrıldı:');
-  console.log('  - currentPrice:', currentPrice, 'kuruş =', formatPrice(currentPrice));
-  console.log('  - currentShopId:', currentShopId);
-  console.log('  - markets sayısı:', markets?.length || 0);
+  logger.log('📋 displayMarkets çağrıldı:');
+  logger.log('  - currentPrice:', currentPrice, 'kuruş =', formatPrice(currentPrice));
+  logger.log('  - currentShopId:', currentShopId);
+  logger.log('  - markets sayısı:', markets?.length || 0);
   
   // BAŞLIK 1: Tüm Ürünleri Bulan Marketler
   if (markets && markets.length > 0) {
@@ -695,7 +706,7 @@ function displayMarkets(markets, allMarketBaskets, currentPrice) {
       const savings = currentPrice - market.totalPrice;
       const savingsPercent = currentPrice > 0 ? ((savings / currentPrice) * 100).toFixed(1) : 0;
       
-      console.log(`  ${index + 1}. ${market.shopName}:`, {
+      logger.log(`  ${index + 1}. ${market.shopName}:`, {
         shopId: market.shopId,
         isCurrentMarket,
         totalPrice: market.totalPrice + ' kuruş = ' + formatPrice(market.totalPrice),
@@ -1085,9 +1096,9 @@ async function applyBasketChange(oldPrice, bestMarket, isPartial = false) {
   }
   
   try {
-    console.log('🔄 Sepet değiştirme başlıyor...');
-    console.log('Market:', bestMarket.shopName);
-    console.log('Ürün sayısı:', bestMarket.products.length);
+    logger.log('🔄 Sepet değiştirme başlıyor...');
+    logger.log('Market:', bestMarket.shopName);
+    logger.log('Ürün sayısı:', bestMarket.products.length);
     
     // Sepeti boşalt
     updateStatus('Mevcut sepet temizleniyor...');
@@ -1106,14 +1117,14 @@ async function applyBasketChange(oldPrice, bestMarket, isPartial = false) {
     
     updateStatus('✓ İşlem tamamlandı! Sayfa yenileniyor...');
     
-    console.log('✅ Sepet değiştirme tamamlandı!');
+    logger.log('✅ Sepet değiştirme tamamlandı!');
     
     setTimeout(() => {
       window.location.reload();
     }, 2000);
     
   } catch (error) {
-    console.error('❌ Sepet değiştirme hatası:', error);
+    logger.error('❌ Sepet değiştirme hatası:', error);
     updateStatus('❌ Hata: ' + error.message);
     
     // Hata durumunda geri göster
@@ -1131,8 +1142,7 @@ async function applyBasketChange(oldPrice, bestMarket, isPartial = false) {
       cancelBtn.disabled = false;
     }
     
-    // Hata mesajını alert ile de göster
-    alert('Sepet değiştirilemedi: ' + error.message + '\n\nLütfen konsolda detaylara bakın ve tekrar deneyin.');
+    // Error message already shown via updateStatus() above - no need for alert
   }
 }
 
@@ -1163,17 +1173,17 @@ async function startComparison() {
         .replace(',', '.');   // Virgülü noktaya çevir (ondalık)
       
       oldPrice = parseFloat(cleaned) * 100;
-      console.log('💰 Sepet fiyatı (totalPriceText):', basket.totalPriceText, '→ cleaned:', cleaned, '→', oldPrice, 'kuruş');
+      logger.log('💰 Sepet fiyatı (totalPriceText):', basket.totalPriceText, '→ cleaned:', cleaned, '→', oldPrice, 'kuruş');
     } else if (basket.totalPrice) {
       oldPrice = basket.totalPrice;
-      console.log('💰 Sepet fiyatı (totalPrice):', basket.totalPrice, 'kuruş');
+      logger.log('💰 Sepet fiyatı (totalPrice):', basket.totalPrice, 'kuruş');
     } else {
       // Manuel hesaplama - ürünlerin toplam fiyatını hesapla
       oldPrice = basket.products.reduce((sum, p) => sum + (p.price * p.count), 0);
-      console.log('💰 Sepet fiyatı (manuel hesaplama):', oldPrice, 'kuruş');
+      logger.log('💰 Sepet fiyatı (manuel hesaplama):', oldPrice, 'kuruş');
     }
     
-    console.log('📊 Final oldPrice:', oldPrice, 'kuruş =', formatPrice(oldPrice));
+    logger.log('📊 Final oldPrice:', oldPrice, 'kuruş =', formatPrice(oldPrice));
     
     // Location bilgisini al
     const location = basket.location || { lat: 38.409397039875664, lon: 27.12108839303255 };
@@ -1200,17 +1210,17 @@ async function startComparison() {
     const markets = result.completeMarkets;
     const bestMarket = markets[0];
     
-    console.log('🏆 En iyi market:', bestMarket.shopName);
-    console.log('   Shop ID:', bestMarket.shopId);
-    console.log('   Fiyat:', bestMarket.totalPrice, 'kuruş =', formatPrice(bestMarket.totalPrice));
-    console.log('   currentShopId:', currentShopId);
-    console.log('   Aynı mı?', bestMarket.shopId === currentShopId);
+    logger.log('🏆 En iyi market:', bestMarket.shopName);
+    logger.log('   Shop ID:', bestMarket.shopId);
+    logger.log('   Fiyat:', bestMarket.totalPrice, 'kuruş =', formatPrice(bestMarket.totalPrice));
+    logger.log('   currentShopId:', currentShopId);
+    logger.log('   Aynı mı?', bestMarket.shopId === currentShopId);
     
     // Mevcut sepet fiyatını ve sepet içeriğini global'e kaydet (kısmi sepet için)
     window.getirCompareCurrentPrice = oldPrice;
     window.getirCompareCurrentBasket = basket.products;
     
-    console.log('📞 displayMarkets çağrılıyor, oldPrice:', oldPrice, '=', formatPrice(oldPrice));
+    logger.log('📞 displayMarkets çağrılıyor, oldPrice:', oldPrice, '=', formatPrice(oldPrice));
     
     // 4. Marketleri listele (tüm marketlerle birlikte, mevcut fiyatla)
     displayMarkets(markets, result.allMarkets, oldPrice);
@@ -1243,7 +1253,7 @@ async function startComparison() {
     }
     
   } catch (error) {
-    console.error('Karşılaştırma hatası:', error);
+    logger.error('Karşılaştırma hatası:', error);
     updateStatus('Bir hata oluştu: ' + error.message);
   }
 }
@@ -1260,5 +1270,5 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true; // Async response için
 });
 
-console.log('Getir Çarşı Fiyat Karşılaştırıcı yüklendi!');
+logger.log('Getir Çarşı Fiyat Karşılaştırıcı yüklendi!');
 
